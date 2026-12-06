@@ -16,6 +16,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { scroll-padding-block-start: 4rem; }
 
 body {
   margin: 0;
@@ -89,11 +90,15 @@ li + li { margin-block-start: .6rem; }
 .plus { margin-inline-end: .14rem; font-size: 1.05em; }
 #new-question { flex: 0 0 auto; font-size: clamp(.73rem, 3.1vw, .9rem); }
 
-.desk-views, .read-controls {
+.desk-controls, .desk-views, .read-controls {
   display: flex;
   align-items: center;
-  gap: .5rem;
-  padding-block: .55rem;
+  gap: clamp(.2rem, 1.35vw, .5rem);
+}
+.desk-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-block: .45rem;
   border-bottom: 1px solid var(--line-soft);
 }
 .desk-views button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
@@ -176,6 +181,7 @@ li + li { margin-block-start: .6rem; }
 .tab[aria-selected="true"]:focus-visible { outline-color: var(--paper); }
 .chapter-strip { align-items: flex-start; }
 .chapter { padding: clamp(1.4rem, 4.1vw, 3rem) .12rem 1.5rem; }
+.chapter :is(button, a, input, textarea, [tabindex]) { scroll-margin-block-start: .5rem; }
 .reading {
   max-width: 47rem;
   margin-inline: auto;
@@ -208,6 +214,7 @@ li + li { margin-block-start: .6rem; }
   text-align: start;
 }
 .chapter-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin-top: .9rem; font-size: .95em; }
+.discussion-footer { justify-content: flex-start; border-block-start: 1px solid var(--line-soft); padding-block-start: .5rem; }
 .panel-group { margin-block: 1.32em; }
 .panel-group h2 { margin-bottom: .45em; font-size: clamp(1.35rem, 4vw, 1.95rem); }
 .entry {
@@ -225,8 +232,7 @@ li + li { margin-block-start: .6rem; }
 .meta + p { margin-top: .35em; }
 .detail-label { margin-inline-end: .3em; font-weight: 700; }
 .source-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .55rem; font-size: .9em; }
-.source-links .link-button { min-height: 2.4rem; }
-.source { scroll-margin-top: 4.2rem; }
+.source-links .link-button { min-inline-size: 2.75rem; }
 .comment-role { display: inline-block; margin-inline-end: .45rem; font: 700 .82rem/1.4 var(--ui); }
 .comment-text { white-space: pre-wrap; }
 .comment-form { display: grid; gap: .42rem; margin-top: 1.2rem; align-items: start; justify-items: start; }
@@ -270,6 +276,18 @@ textarea { min-height: 5rem; resize: vertical; }
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+@media (max-width: 29rem) {
+  html.material-kit[data-fit-desk="research"] .masthead { min-height: 4.25rem; }
+  .desk-controls { padding-block: .35rem; }
+  .desk-controls button { padding-inline: .4rem; }
+  .read-controls { font-size: .79rem; }
+  .dossier-nav { padding-block: .3rem; }
+  .dossier-label { min-height: 2.75rem; }
+  .chapter-nav { padding-block: .2rem; }
+  .chapter { padding-block-start: .9rem; }
+  .tab { padding-inline: .18rem; font-size: clamp(.7rem, 2.9vw, .78rem); }
 }
 
 @media (min-width: 46rem) {

@@ -26,13 +26,15 @@ const deskView = byId('desk');
 const dossierStrip = byId('dossier-strip');
 const chapterStrip = byId('chapter-strip');
 const tabList = byId('tab-list');
+const chapterNav = tabList.parentElement;
 const editor = byId('editor');
 const editorForm = byId('edit-form');
 const startButtons = [byId('new-question'), byId('empty-new')];
 const previous = byId('previous-dossier');
 const next = byId('next-dossier');
 const connection = byId('connection');
-const views = byId('desk-views');
+const views = byId('desk-controls');
+const readControls = byId('read-controls');
 const inboxButton = byId('inbox-view');
 const historyButton = byId('history-view');
 const markButton = byId('mark-read');
@@ -241,7 +243,10 @@ function discussion(item) {
       <textarea id="comment-text" name="text" rows="3" maxlength="2000" required>${esc(drafts.get(item.id))}</textarea>
       <p class="error" id="comment-error" role="alert" hidden></p>
       <button type="submit" class="primary" ${commentPending ? 'disabled' : ''}>Post comment</button>
-    </form>`;
+    </form>
+    <nav class="chapter-footer discussion-footer" aria-label="After discussion">
+      ${chapterLink('Back to Overview', 'Overview')}
+    </nav>`;
 }
 
 const renderChapter = [overview, plan, evidence, synthesis, discussion];
@@ -258,7 +263,7 @@ function fitChapter() {
 }
 
 function alignStrip(strip, index) {
-  strip.scrollTo({ left: index * strip.clientWidth, behavior: 'instant' });
+  strip.scrollTo({ left: index * strip.clientWidth, top: 0, behavior: 'instant' });
 }
 
 function updateSectionState() {
@@ -300,7 +305,8 @@ function jumpToSource(id) {
   ));
   if (match) {
     activeSource = id;
-    match.scrollIntoView({ block: 'start' });
+    const clearance = chapterNav.offsetHeight + 8;
+    window.scrollTo({ top: window.scrollY + match.getBoundingClientRect().top - clearance, behavior: 'instant' });
     match.focus({ preventScroll: true });
   }
 }
@@ -311,6 +317,7 @@ function render() {
   byId('empty').hidden = Boolean(item) || receiving;
   connection.hidden = !receiving;
   views.hidden = receiving;
+  readControls.hidden = !item;
   inboxButton.setAttribute('aria-pressed', String(!history));
   historyButton.setAttribute('aria-pressed', String(history));
   byId('empty-title').textContent = items.length ? 'Inbox is clear.' : 'Start with a question.';
@@ -364,7 +371,7 @@ function render() {
 function setItems(updated, viewChanged = false) {
   const sameContents = JSON.stringify(items) === JSON.stringify(updated);
   const oldIndex = visibleItems.findIndex((item) => item.id === selectedId);
-  const focusedInDossier = deskView.contains(document.activeElement);
+  const focusedInDossier = deskView.contains(document.activeElement) || document.activeElement === markButton;
   items = updated;
   visibleItems = history ? items : items.filter((item) => !isRead(item));
   if (!selected()) {
@@ -442,11 +449,13 @@ historyButton.addEventListener('click', () => showHistory(true));
 previous.addEventListener('click', () => advanceDossier(-1));
 next.addEventListener('click', () => advanceDossier(1));
 dossierStrip.addEventListener('keydown', (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   advanceDossier(event.key === 'ArrowLeft' ? -1 : 1);
 });
 tabList.addEventListener('keydown', (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const movement = {
     ArrowLeft: (activeSection + sections.length - 1) % sections.length,
     ArrowRight: (activeSection + 1) % sections.length,
@@ -620,6 +629,7 @@ chapterStrip.addEventListener('submit', async (event) => {
     return;
   }
   const button = event.submitter ?? event.target.querySelector('button[type="submit"]');
+  const restoreSubmitFocus = document.activeElement === button;
   if (button) button.disabled = true;
   commentPending = true;
   try {
@@ -643,7 +653,13 @@ chapterStrip.addEventListener('submit', async (event) => {
   } finally {
     commentPending = false;
     const liveButton = byId('comment-form')?.querySelector('button[type="submit"]');
-    if (liveButton) liveButton.disabled = false;
+    if (liveButton) {
+      liveButton.disabled = false;
+      if (restoreSubmitFocus && selectedId === id && !liveButton.closest('[inert]') &&
+          document.activeElement === document.body) {
+        liveButton.focus({ preventScroll: true });
+      }
+    }
   }
 });
 

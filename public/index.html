@@ -28,9 +28,15 @@
 
     <main>
       <p class="notice" id="connection" aria-live="polite">Opening the desk…</p>
-      <div class="desk-views" id="desk-views" role="group" aria-label="Investigation views" hidden>
-        <button class="secondary" id="inbox-view" type="button" aria-pressed="true" aria-controls="desk">Inbox</button>
-        <button class="secondary" id="history-view" type="button" aria-pressed="false" aria-controls="desk">History</button>
+      <div class="desk-controls" id="desk-controls" hidden>
+        <div class="desk-views" role="group" aria-label="Investigation views">
+          <button class="secondary" id="inbox-view" type="button" aria-pressed="true" aria-controls="desk">Inbox</button>
+          <button class="secondary" id="history-view" type="button" aria-pressed="false" aria-controls="desk">History</button>
+        </div>
+        <div class="read-controls" id="read-controls" hidden>
+          <span id="read-status"></span>
+          <button class="secondary" id="mark-read" type="button" aria-describedby="read-status">Mark as read</button>
+        </div>
       </div>
       <p class="error read-error" id="read-error" role="alert" hidden></p>
       <div id="desk" hidden>
@@ -39,10 +45,6 @@
           <div class="dossier-strip snap-strip" id="dossier-strip" tabindex="0" aria-label="Swipe between investigations"></div>
           <button class="icon-button next" id="next-dossier" type="button" aria-label="Next investigation"></button>
         </nav>
-        <div class="read-controls">
-          <span id="read-status"></span>
-          <button class="secondary" id="mark-read" type="button" aria-describedby="read-status">Mark as read</button>
-        </div>
         <nav class="chapter-nav" aria-label="Dossier sections">
           <div id="tab-list" role="tablist" aria-label="Dossier sections"></div>
         </nav>
