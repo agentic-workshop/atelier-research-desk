@@ -27,6 +27,8 @@ For owner-private deployment, review [HOSTING.md](HOSTING.md) in the standalone 
 4. The guest leaves a comment, clarifies their question or submits a revision request. Dot can append an attributed reply and update the affected dossier sections.
 5. Where separately approved, a supported scheduler can check the desk for new or revising cases using the agreed scope and cadence. The packaged browser creates and edits desk records. The research itself runs through the guest's separately configured Dot workflow.
 
+Inbox shows unread investigations and History shows all investigations. Open a dossier and use **Mark as read** to move it out of Inbox. From History, use **Mark as unread** to return it to Inbox. Opening a dossier and updating its research stage leave its read status as set. New and existing investigations without a saved read flag start unread.
+
 Swipe the investigation title strip or use its arrow buttons to browse cases. Swipe the dossier body or use the five section controls to change sections. The focused investigation strip supports left and right arrows. The focused section controls support left, right, Home and End.
 
 ## Worked evidence

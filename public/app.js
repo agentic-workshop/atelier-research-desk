@@ -32,6 +32,11 @@ const startButtons = [byId('new-question'), byId('empty-new')];
 const previous = byId('previous-dossier');
 const next = byId('next-dossier');
 const connection = byId('connection');
+const views = byId('desk-views');
+const inboxButton = byId('inbox-view');
+const historyButton = byId('history-view');
+const markButton = byId('mark-read');
+const readError = byId('read-error');
 
 const drafts = new Map();
 const text = (value) => ['string', 'number'].includes(typeof value) ? String(value) : '';
@@ -43,15 +48,20 @@ const records = (value) => array(value).filter((entry) => entry && typeof entry 
 const status = (item) => Object.hasOwn(stages, text(item.status)) ? stages[item.status] : stages.requested;
 const sectionIndex = (label) => sections.indexOf(label);
 const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const isRead = (item) => item.read === true;
 
 let desk;
 let items = [];
+let visibleItems = [];
+let history = false;
+let lastReadInInbox;
 let selectedId = rememberedDossier();
 let activeSection = 0;
 let activeSource = '';
 let editorState;
 let receiving = true;
 let commentPending = false;
+let readPending = false;
 
 function rememberedDossier(id) {
   try {
@@ -63,7 +73,7 @@ function rememberedDossier(id) {
 }
 
 function selected() {
-  return items.find((item) => item.id === selectedId);
+  return visibleItems.find((item) => item.id === selectedId);
 }
 
 function dateMarkup(value) {
@@ -300,23 +310,35 @@ function render() {
   deskView.hidden = !item;
   byId('empty').hidden = Boolean(item) || receiving;
   connection.hidden = !receiving;
+  views.hidden = receiving;
+  inboxButton.setAttribute('aria-pressed', String(!history));
+  historyButton.setAttribute('aria-pressed', String(history));
+  byId('empty-title').textContent = items.length ? 'Inbox is clear.' : 'Start with a question.';
+  byId('empty-description').textContent = items.length
+    ? 'Open History to revisit your investigations.'
+    : 'Give Dot the decision you want to make and the context it needs to investigate.';
   if (!item) return;
 
-  const previousComment = document.activeElement?.id === 'comment-text' ? document.activeElement : null;
+  const sameDossier = deskView.dataset.dossierId === item.id;
+  deskView.dataset.dossierId = item.id;
+  const read = isRead(item);
+  byId('read-status').textContent = read ? 'Read' : 'Unread';
+  markButton.textContent = read ? 'Mark as unread' : 'Mark as read';
+  const previousComment = sameDossier && document.activeElement?.id === 'comment-text' ? document.activeElement : null;
   const previousSelection = previousComment ? [previousComment.selectionStart, previousComment.selectionEnd] : null;
-  const itemIndex = items.indexOf(item);
+  const itemIndex = visibleItems.indexOf(item);
   const mobileFocus = document.activeElement?.dataset.evidenceId;
-  const stripLabels = items.map((entry, index) => `
+  const stripLabels = visibleItems.map((entry, index) => `
     <div class="dossier-label" ${entry.id === selectedId ? '' : 'inert aria-hidden="true"'}>
       <span class="dossier-name">${esc(entry.title)}</span>
-      <span class="dossier-status">${esc(status(entry))}<span class="position">${index + 1} of ${items.length}</span></span>
+      <span class="dossier-status">${esc(status(entry))}<span class="position">${index + 1} of ${visibleItems.length}</span></span>
     </div>`).join('');
 
   dossierStrip.innerHTML = stripLabels;
   previous.disabled = false;
   next.disabled = false;
-  previous.hidden = items.length < 2;
-  next.hidden = items.length < 2;
+  previous.hidden = visibleItems.length < 2;
+  next.hidden = visibleItems.length < 2;
 
   chapterStrip.innerHTML = renderChapter.map((makeChapter, index) => (
     `<section class="chapter" id="section-${index}" role="tabpanel" aria-labelledby="tab-${index}" tabindex="0">
@@ -339,19 +361,38 @@ function render() {
   }
 }
 
-function setItems(updated) {
+function setItems(updated, viewChanged = false) {
   const sameContents = JSON.stringify(items) === JSON.stringify(updated);
+  const oldIndex = visibleItems.findIndex((item) => item.id === selectedId);
+  const focusedInDossier = deskView.contains(document.activeElement);
   items = updated;
-  const live = items.some((item) => item.id === selectedId);
-  if (!live) {
-    selectedId = items.find((item) => item.id === seeds[0].id)?.id ?? items[0]?.id;
+  visibleItems = history ? items : items.filter((item) => !isRead(item));
+  if (!selected()) {
+    const nearby = oldIndex < 0 ? undefined : visibleItems[Math.min(oldIndex, visibleItems.length - 1)];
+    selectedId = nearby?.id ?? visibleItems.find((item) => item.id === seeds[0].id)?.id ?? visibleItems[0]?.id;
     activeSection = 0;
+    activeSource = '';
+    render();
+    if (focusedInDossier) (selected() ? dossierStrip : historyButton).focus({ preventScroll: true });
+  } else if (!sameContents || viewChanged) {
+    render();
   }
-  if (!sameContents || !live) render();
+}
+
+function showHistory(show) {
+  if (history === show) return;
+  history = show;
+  if (history && items.some((item) => item.id === lastReadInInbox)) {
+    selectedId = lastReadInInbox;
+    lastReadInInbox = undefined;
+    activeSection = 0;
+    activeSource = '';
+  }
+  setItems(items, true);
 }
 
 function selectIndex(index) {
-  const item = items[index];
+  const item = visibleItems[index];
   if (!item || item.id === selectedId) return;
   selectedId = item.id;
   rememberedDossier(selectedId);
@@ -363,8 +404,8 @@ function selectIndex(index) {
 }
 
 function advanceDossier(step) {
-  const index = items.findIndex((item) => item.id === selectedId);
-  if (items.length) selectIndex((index + step + items.length) % items.length);
+  const index = visibleItems.findIndex((item) => item.id === selectedId);
+  if (visibleItems.length) selectIndex((index + step + visibleItems.length) % visibleItems.length);
 }
 
 function announce(message) {
@@ -393,9 +434,11 @@ settleStrip(chapterStrip, (index) => {
 
 window.addEventListener('resize', () => {
   alignStrip(chapterStrip, activeSection);
-  alignStrip(dossierStrip, items.findIndex((item) => item.id === selectedId));
+  alignStrip(dossierStrip, visibleItems.findIndex((item) => item.id === selectedId));
   fitChapter();
 });
+inboxButton.addEventListener('click', () => showHistory(false));
+historyButton.addEventListener('click', () => showHistory(true));
 previous.addEventListener('click', () => advanceDossier(-1));
 next.addEventListener('click', () => advanceDossier(1));
 dossierStrip.addEventListener('keydown', (event) => {
@@ -482,6 +525,29 @@ function errorMessage(error) {
   return typeof error.message === 'string' && error.message ? error.message : 'The desk could not save this change. Try again.';
 }
 
+markButton.addEventListener('click', async () => {
+  const item = selected();
+  if (readPending || !item || !desk) return;
+
+  const read = !isRead(item);
+  const fromInbox = !history;
+  readPending = true;
+  markButton.setAttribute('aria-disabled', 'true');
+  readError.hidden = true;
+  try {
+    await desk.update(item.id, { read }, item.version);
+    setItems(desk.items);
+    if (read && fromInbox) lastReadInInbox = item.id;
+    announce(`Marked “${item.title}” as ${read ? 'read. Open History to revisit it.' : 'unread.'}`);
+  } catch (failure) {
+    readError.textContent = `Could not change the read status. ${errorMessage(failure)}`;
+    readError.hidden = false;
+  } finally {
+    readPending = false;
+    markButton.removeAttribute('aria-disabled');
+  }
+});
+
 editorForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { mode, item } = editorState;
@@ -504,9 +570,9 @@ editorForm.addEventListener('submit', async (event) => {
   submit.disabled = true;
   try {
     if (mode === 'new') {
-      const created = await desk.create({ ...patch, status: 'requested' });
+      const created = await desk.create({ ...patch, status: 'requested', read: false });
       setItems(desk.items);
-      selectIndex(items.findIndex((entry) => entry.id === created.id));
+      selectIndex(visibleItems.findIndex((entry) => entry.id === created.id));
       announce('Question saved.');
     } else if (mode === 'edit') {
       await desk.update(item.id, patch, item.version);

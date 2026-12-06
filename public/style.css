@@ -89,6 +89,18 @@ li + li { margin-block-start: .6rem; }
 .plus { margin-inline-end: .14rem; font-size: 1.05em; }
 #new-question { flex: 0 0 auto; font-size: clamp(.73rem, 3.1vw, .9rem); }
 
+.desk-views, .read-controls {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-block: .55rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+.desk-views button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.read-controls { justify-content: space-between; color: var(--muted); font-size: .88rem; }
+.read-controls button[aria-disabled="true"] { cursor: wait; opacity: .6; }
+.read-error { margin-block: .6rem; }
+
 .dossier-nav { padding-block: .55rem; }
 .icon-button {
   position: relative;

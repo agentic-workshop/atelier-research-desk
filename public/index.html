@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-fit-desk="research">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,35 +11,46 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-180.png" sizes="180x180">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./materials/fit.css">
 </head>
 <body>
   <div class="workspace">
-    <header class="masthead">
+    <header class="masthead mk-header">
+      <span class="mk-seam" aria-hidden="true" hidden></span>
       <a class="brand" href="./" aria-label="Research Desk home">
         <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" style="background:none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 16h10"/></svg>
         <span>Research Desk</span>
       </a>
-      <button class="primary" id="new-question" type="button" disabled>
+      <button class="mk-action primary" id="new-question" type="button" disabled>
         <span class="plus" aria-hidden="true">+</span> New question
       </button>
     </header>
 
     <main>
       <p class="notice" id="connection" aria-live="polite">Opening the desk…</p>
+      <div class="desk-views" id="desk-views" role="group" aria-label="Investigation views" hidden>
+        <button class="secondary" id="inbox-view" type="button" aria-pressed="true" aria-controls="desk">Inbox</button>
+        <button class="secondary" id="history-view" type="button" aria-pressed="false" aria-controls="desk">History</button>
+      </div>
+      <p class="error read-error" id="read-error" role="alert" hidden></p>
       <div id="desk" hidden>
         <nav class="dossier-nav" aria-label="Investigations">
           <button class="icon-button previous" id="previous-dossier" type="button" aria-label="Previous investigation"></button>
           <div class="dossier-strip snap-strip" id="dossier-strip" tabindex="0" aria-label="Swipe between investigations"></div>
           <button class="icon-button next" id="next-dossier" type="button" aria-label="Next investigation"></button>
         </nav>
+        <div class="read-controls">
+          <span id="read-status"></span>
+          <button class="secondary" id="mark-read" type="button" aria-describedby="read-status">Mark as read</button>
+        </div>
         <nav class="chapter-nav" aria-label="Dossier sections">
           <div id="tab-list" role="tablist" aria-label="Dossier sections"></div>
         </nav>
         <div class="chapter-strip snap-strip" id="chapter-strip" aria-label="Swipe between sections"></div>
       </div>
       <div class="empty" id="empty" hidden>
-        <h1>Start with a question.</h1>
-        <p>Give Dot the decision you want to make and the context it needs to investigate.</p>
+        <h1 id="empty-title">Start with a question.</h1>
+        <p id="empty-description">Give Dot the decision you want to make and the context it needs to investigate.</p>
         <button class="primary" id="empty-new" type="button">New question</button>
       </div>
     </main>

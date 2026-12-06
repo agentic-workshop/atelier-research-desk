@@ -8,6 +8,7 @@
     "context": {"type": "string", "description": "Guest-provided background, scope and practical constraints. Preserve guest wording where possible."},
     "example": {"type": "boolean", "description": "True only for bundled fictional demonstrations. Omit for actual guest work."},
     "status": {"type": "string", "enum": ["requested", "scoping", "researching", "needs_input", "in_review", "revising", "complete"], "description": "The current stage of the investigation."},
+    "read": {"type": "boolean", "description": "Whether the guest marked the investigation as read. A missing value means unread. Change only at the guest's explicit request and preserve it during research updates."},
     "summary": {"type": "string", "description": "The current understanding, in a concise overview. Mark preliminary findings as preliminary."},
     "conclusion": {"type": "string", "description": "The working or final answer, with conditions and evidence strength."},
     "plan": {"type": "string", "description": "Scope, success criteria, method and how the branches will be reconciled."},
@@ -23,6 +24,7 @@
   },
   "workflow": [
     "Use desk_list to recover the current version and discussion. Pick a guest-requested question, or add a question with desk_add if the agreed research scope calls for it. Preserve the original question, context and live comments.",
+    "Leave read unset when adding a question. Preserve read status during research and revision. Inbox and History reflect the guest's reading progress independently of the investigation stage.",
     "Start with a scoping update. State the decision, scope, evidence standard and stopping condition. If a missing answer would materially change the work, use desk_comment to ask one clear question and set status to needs_input.",
     "Design independent investigative branches around methods, actors, evidence or competing explanations. Use parallel investigation where supported and within the approved scope. Each branch returns claims, primary sources, caveats, provenance and open questions. Assign stable IDs so later updates keep source links intact.",
     "Write substantive results as they arrive. During researching, incrementally update only the fields that changed and record material progress in activity. Confirm title, publisher, date, link, perspective and claim support for each source. Deduplicate sources, clearly attribute observations, and mark inaccessible sources and fragile inferences.",
