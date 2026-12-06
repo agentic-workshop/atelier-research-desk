@@ -2,17 +2,22 @@
 
 Research Desk is a mobile-first reference app for one guest and their Dot. It provides a private question queue, a reading experience for structured dossiers and a record of the guest's review.
 
-## Local preview
+## Commissioned use
 
-Run the suite's package preparation step into a separate target directory, then start the generated Research Desk package.
+Guests and their Dots may use and adapt this reference to build their own private ChatGPT Site. This statement does not grant an additional open-source license.
+
+## Run locally
+
+Clone the independent starter repository at a reviewed revision and use Node.js 22.13 or later. From the clone root:
 
 ```sh
-node reference-apps/tools/prepare.mjs --app research /tmp/continental-reference-desks
-cd /tmp/continental-reference-desks/research
 npm start -- --port 8714
 ```
 
-Use the preview URL printed by the local server. The preview uses synthetic fixtures and the shared desk runtime. For authorized hosting and identity configuration, follow the shared instructions in the generated HOSTING.md.
+The preview runs on loopback, uses synthetic fixtures, and stores local data in `.data/desk.sqlite`. Open the printed URL, add a sample item, refresh, then restart the server and confirm the item persists. In another terminal, run `npm run build`. The build creates a Worker and D1 migration in `dist/`; it does not deploy or establish authentication. No external packages are required.
+
+
+For owner-private deployment, review [HOSTING.md](HOSTING.md) in the standalone package and verify authentication, persistence, Dot access and phone installation on the actual service and devices. Public source does not make an owner's Site or data public. Continue development in Codex Cloud by connecting the independent repository and using the same clone-root commands; review changes and deployment permissions before release.
 
 ## Guest and Dot workflow
 
