@@ -1,0 +1,34 @@
+{
+  "kind": "research",
+  "title": "Research Desk",
+  "description": "A private desk for substantial investigations. Work from a guest question to a sourced dossier with independent research branches, a reviewable synthesis and a continuing discussion.",
+  "fields": {
+    "title": {"type": "string", "description": "A short, readable investigation title."},
+    "question": {"type": "string", "description": "The question or decision the inquiry should answer."},
+    "context": {"type": "string", "description": "Guest-provided background, scope and practical constraints. Preserve guest wording where possible."},
+    "example": {"type": "boolean", "description": "True only for bundled fictional demonstrations. Omit for actual guest work."},
+    "status": {"type": "string", "enum": ["requested", "scoping", "researching", "needs_input", "in_review", "revising", "complete"], "description": "The current stage of the investigation."},
+    "summary": {"type": "string", "description": "The current understanding, in a concise overview. Mark preliminary findings as preliminary."},
+    "conclusion": {"type": "string", "description": "The working or final answer, with conditions and evidence strength."},
+    "plan": {"type": "string", "description": "Scope, success criteria, method and how the branches will be reconciled."},
+    "branches": {"type": "array", "items": {"type": "object"}, "description": "Independent subquestions. Each has id, title, status (same stages as the dossier), question, method, optional result, and sourceIds (array of IDs in sources)."},
+    "sources": {"type": "array", "items": {"type": "object"}, "description": "Verified sources with stable id, title, publisher, date, url (HTTPS), perspective, evidence and caveat. Link to the primary source when available."},
+    "findings": {"type": "array", "items": {"type": "object"}, "description": "Evidence-backed claims, each with title, body, confidence and sourceIds. Separate observations from interpretation."},
+    "tradeoffs": {"type": "array", "items": {"type": "string"}, "description": "Credible differing accounts and tradeoffs. Explain what each perspective values and where evidence diverges."},
+    "limitations": {"type": "array", "items": {"type": "string"}, "description": "Limits, assumptions, inaccessible evidence and material uncertainty."},
+    "followups": {"type": "array", "items": {"type": "object"}, "description": "Concrete next questions or checks, each with title and body."},
+    "activity": {"type": "array", "items": {"type": "object"}, "description": "Material stage changes or evidence milestones, each with title, detail and optional when (ISO timestamp)."},
+    "revisionRequests": {"type": "array", "items": {"type": "object"}, "description": "Preserve guest requests. Each includes text, requestedAt, and status (open or resolved). Add response when resolving a request."},
+    "exampleDiscussion": {"type": "array", "items": {"type": "object"}, "description": "Bundled fictional transcript entries with id, actor and text. Use desk_comment for all live guest or Dot comments."}
+  },
+  "workflow": [
+    "Use desk_list to recover the current version and discussion. Pick a guest-requested question, or add a question with desk_add if the agreed research scope calls for it. Preserve the original question, context and live comments.",
+    "Start with a scoping update. State the decision, scope, evidence standard and stopping condition. If a missing answer would materially change the work, use desk_comment to ask one clear question and set status to needs_input.",
+    "Design independent investigative branches around methods, actors, evidence or competing explanations. Use parallel investigation where supported and within the approved scope. Each branch returns claims, primary sources, caveats, provenance and open questions. Assign stable IDs so later updates keep source links intact.",
+    "Write substantive results as they arrive. During researching, incrementally update only the fields that changed and record material progress in activity. Confirm title, publisher, date, link, perspective and claim support for each source. Deduplicate sources, clearly attribute observations, and mark inaccessible sources and fragile inferences.",
+    "Reconcile material disagreement across branches. Write confidence, tradeoffs, limitations, followups and a direct conditional answer. Set status to in_review for guest review. Use desk_comment once for the ready-for-review update, and ask the guest to resolve major open decisions.",
+    "Read live comments and open revisionRequests before any new update. Reopen the affected branches as needed, preserve the request text, and record the result in response and activity. Resolve requests only after the changes are visible. Mark complete after the guest's agreed review or completion condition is met.",
+    "Use the version returned by desk_list when submitting desk_edit. On a conflict, read the latest dossier and merge against it, preserving guest edits and comments. Reuse the same operationId only on identical retry. Use a new operationId for a newly composed write.",
+    "Work within the approved connectors, source set and budget. A new connector, widened access, external contact or publication needs separate guest approval. Start a recurring check only with a supported scheduler and agreement on cadence, access, research scope and stopping conditions."
+  ]
+}
