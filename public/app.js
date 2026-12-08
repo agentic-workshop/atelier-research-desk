@@ -1,4 +1,4 @@
-import { openDesk } from './runtime/client.js';
+import { createAutosync, openDesk } from './runtime/client.js';
 import { seeds } from './sample-dossiers.js';
 
 const sections = ['Overview', 'Plan', 'Evidence', 'Synthesis', 'Discussion'];
@@ -39,6 +39,20 @@ const inboxButton = byId('inbox-view');
 const historyButton = byId('history-view');
 const markButton = byId('mark-read');
 const readError = byId('read-error');
+const questionFields = {
+  title: 'Title',
+  question: 'Research question',
+  context: 'Context or constraints (optional)'
+};
+const syncMessages = {
+  saved: 'Up to date.',
+  pending: 'Changes pending…',
+  saving: 'Saving changes…',
+  invalid: 'Enter a title and a question.',
+  error: 'Could not confirm your changes. Retry sync to check.',
+  conflict: 'This question changed elsewhere. Review the current version below.',
+  deleted: 'This question was removed elsewhere.'
+};
 
 const drafts = new Map();
 const text = (value) => ['string', 'number'].includes(typeof value) ? String(value) : '';
@@ -373,6 +387,7 @@ function setItems(updated, viewChanged = false) {
   const oldIndex = visibleItems.findIndex((item) => item.id === selectedId);
   const focusedInDossier = deskView.contains(document.activeElement) || document.activeElement === markButton;
   items = updated;
+  if (editorState?.autosync) editorState.autosync.observe(items.find((item) => item.id === editorState.item.id));
   visibleItems = history ? items : items.filter((item) => !isRead(item));
   if (!selected()) {
     const nearby = oldIndex < 0 ? undefined : visibleItems[Math.min(oldIndex, visibleItems.length - 1)];
@@ -475,23 +490,58 @@ function field(id, label, value, max, multiline = false, required = true) {
   return `<div class="field"><label for="${id}">${label}</label>${control}</div>`;
 }
 
+function renderQuestionSync(state) {
+  const { status, item, authoritative, conflicts, dirty } = state;
+  const feedback = byId('question-sync-status');
+  const previous = editorState.syncStatus;
+  if (status !== previous) {
+    feedback.textContent = status === 'saved' && previous === 'saving' ? 'Changes saved.' : syncMessages[status];
+    if (status === 'deleted' && dirty.length) feedback.textContent += ' Pending changes could not sync.';
+    editorState.syncStatus = status;
+  }
+  feedback.classList.toggle('error', ['invalid', 'error', 'conflict', 'deleted'].includes(status));
+
+  for (const name of Object.keys(questionFields)) {
+    const input = byId(name);
+    const value = text(item[name]);
+    if (input.value.trim() !== value) input.value = value;
+    input.readOnly = status === 'deleted';
+    if (input.required && !value && dirty.includes(name)) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  const current = byId('question-current');
+  current.hidden = status !== 'conflict';
+  current.innerHTML = conflicts.map((name) => (
+    `<dt>Current ${esc(questionFields[name].toLowerCase())}</dt><dd>${esc(authoritative[name]) || '(empty)'}</dd>`
+  )).join('');
+  byId('retry-question').hidden = status !== 'error';
+  byId('keep-question').hidden = status !== 'conflict';
+  byId('discard-question').hidden = status !== 'conflict';
+  byId('discard-question-draft').hidden = !['invalid', 'error'].includes(status);
+}
+
 function openEditor(mode) {
   const item = mode === 'new' ? {} : selected();
   if (!item || !desk || editor.open) return;
   editorState = { mode, item, opener: document.activeElement };
   const copy = {
     new: ['New question', 'Save question'],
-    edit: ['Edit question', 'Save changes'],
+    edit: ['Edit question', ''],
     revision: ['Request revision', 'Send request'],
     remove: ['Remove investigation', 'Remove']
   }[mode];
   byId('editor-title').textContent = copy[0];
   byId('submit-edit').textContent = copy[1];
+  const editing = mode === 'edit';
+  byId('submit-edit').hidden = editing;
+  byId('dismiss-edit').textContent = editing ? 'Done' : 'Cancel';
+  byId('question-sync').hidden = !editing;
   byId('editor-error').hidden = true;
 
-  const questions = field('title', 'Title', item.title, 100)
-    + field('question', 'Research question', item.question, 500, true)
-    + field('context', 'Context or constraints (optional)', item.context, 2400, true, false);
+  const questions = field('title', questionFields.title, item.title, 100)
+    + field('question', questionFields.question, item.question, 500, true)
+    + field('context', questionFields.context, item.context, 2400, true, false);
   const contents = {
     new: questions,
     edit: questions,
@@ -499,28 +549,64 @@ function openEditor(mode) {
     remove: `<p>Remove “${esc(item.title)}” and its discussion from this desk?</p>`
   };
   byId('editor-fields').innerHTML = contents[mode];
+  if (editing) {
+    editorState.autosync = createAutosync({ desk, item, onState: renderQuestionSync });
+    renderQuestionSync(editorState.autosync.state);
+  }
   editor.showModal();
   (editor.querySelector('input, textarea') || byId('dismiss-edit')).focus();
 }
 
-function closeEditor() {
-  if (!byId('submit-edit').disabled) editor.close();
+async function closeEditor() {
+  const state = editorState;
+  if (!state || byId('submit-edit').disabled || state.closing) return;
+  const { autosync } = state;
+  state.closing = true;
+  try {
+    const canClose = !autosync || autosync.state.status === 'deleted' || await autosync.flush();
+    if (canClose && state === editorState) finishEditor();
+  } finally {
+    state.closing = false;
+  }
 }
 
-editor.addEventListener('close', () => {
-  const opener = editorState?.opener;
+function finishEditor() {
+  const { autosync, opener } = editorState;
+  autosync?.close();
+  editorState = undefined;
+  editor.close();
   if (opener?.isConnected) opener.focus({ preventScroll: true });
   else if (selected()) tabList.children[activeSection]?.focus({ preventScroll: true });
   else byId('new-question').focus({ preventScroll: true });
-  editorState = undefined;
-});
+}
 
 editor.addEventListener('cancel', (event) => {
-  if (byId('submit-edit').disabled) event.preventDefault();
+  event.preventDefault();
+  void closeEditor();
 });
 
 for (const button of startButtons) button.addEventListener('click', () => openEditor('new'));
 for (const id of ['cancel-edit', 'dismiss-edit']) byId(id).addEventListener('click', closeEditor);
+byId('retry-question').addEventListener('click', () => void editorState.autosync.retry());
+byId('keep-question').addEventListener('click', () => void editorState.autosync.resolve('keep'));
+byId('discard-question').addEventListener('click', () => void editorState.autosync.resolve('discard'));
+byId('discard-question-draft').addEventListener('click', finishEditor);
+
+function editQuestionField(event) {
+  const autosync = editorState?.autosync;
+  const input = event.target;
+  if (!autosync || event.isComposing || !Object.hasOwn(questionFields, input.name)) return;
+  const value = input.value.trim();
+  autosync.set(input.name, value, { valid: !input.required || Boolean(value) });
+}
+
+editorForm.addEventListener('input', editQuestionField);
+editorForm.addEventListener('compositionend', editQuestionField);
+
+document.addEventListener('visibilitychange', () => {
+  const autosync = editorState?.autosync;
+  if (document.hidden && autosync?.state.status === 'pending') void autosync.flush();
+});
 
 deskView.addEventListener('click', (event) => {
   const button = event.target.closest('button');
@@ -560,13 +646,14 @@ markButton.addEventListener('click', async () => {
 editorForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const { mode, item } = editorState;
+  if (mode === 'edit') return;
   const values = new FormData(editorForm);
   const read = (name) => String(values.get(name) ?? '').trim();
   const submit = byId('submit-edit');
   const error = byId('editor-error');
   const patch = { title: read('title'), question: read('question'), context: read('context') };
   error.hidden = true;
-  if ((mode === 'new' || mode === 'edit') && (!patch.title || !patch.question)) {
+  if (mode === 'new' && (!patch.title || !patch.question)) {
     error.textContent = 'Enter a title and a question.';
     error.hidden = false;
     return;
@@ -583,12 +670,9 @@ editorForm.addEventListener('submit', async (event) => {
       setItems(desk.items);
       selectIndex(visibleItems.findIndex((entry) => entry.id === created.id));
       announce('Question saved.');
-    } else if (mode === 'edit') {
-      await desk.update(item.id, patch, item.version);
-      setItems(desk.items);
-      announce('Question updated.');
     } else if (mode === 'revision') {
-      const request = { text: read('revision-text'), status: 'open', requestedAt: new Date().toISOString() };
+      editorState.requestedAt ??= new Date().toISOString();
+      const request = { text: read('revision-text'), status: 'open', requestedAt: editorState.requestedAt };
       await desk.update(item.id, {
         status: 'revising',
         revisionRequests: [...records(item.revisionRequests), request]
@@ -602,7 +686,7 @@ editorForm.addEventListener('submit', async (event) => {
       setItems(desk.items);
       announce('Investigation removed.');
     }
-    editor.close();
+    finishEditor();
   } catch (failure) {
     error.textContent = errorMessage(failure);
     error.hidden = false;

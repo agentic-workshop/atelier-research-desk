@@ -66,6 +66,16 @@
       </header>
       <div id="editor-fields"></div>
       <p class="error" id="editor-error" role="alert" hidden></p>
+      <section id="question-sync" hidden>
+        <p id="question-sync-status" class="sync-status" role="status" aria-atomic="true"></p>
+        <dl id="question-current" class="sync-current" hidden></dl>
+        <div class="sync-actions">
+          <button class="secondary" id="retry-question" type="button" hidden>Retry sync</button>
+          <button class="secondary" id="keep-question" type="button" hidden>Use my edits</button>
+          <button class="secondary" id="discard-question" type="button" hidden>Use current version</button>
+          <button class="secondary" id="discard-question-draft" type="button" hidden>Discard local edits</button>
+        </div>
+      </section>
       <footer class="dialog-actions">
         <button class="secondary" id="dismiss-edit" type="button">Cancel</button>
         <button class="primary" id="submit-edit" type="submit"></button>

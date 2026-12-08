@@ -256,6 +256,11 @@ dialog::backdrop { background: rgb(16 32 25 / .47); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: 1rem; }
 .dialog-head h2 { font-size: clamp(1.55rem, 5vw, 2.1rem); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; margin-top: 1.1rem; }
+.sync-status { font: .87rem/1.45 var(--ui); }
+.sync-current { font: .87rem/1.45 var(--ui); margin-block: .75rem; overflow-wrap: anywhere; }
+.sync-current dt { font-weight: 650; }
+.sync-current dd { margin: 0 0 .6rem; white-space: pre-wrap; }
+.sync-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .field { display: grid; gap: .35rem; margin-block: .75rem; }
 .field label, .comment-form label { font: 650 .87rem/1.3 var(--ui); }
 input, textarea {
